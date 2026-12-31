@@ -34,7 +34,17 @@ REQUIRED_CSV_COLUMNS = {
     "invoice_id", "vendor", "erp", "po_no",
     "subtotal", "gst", "inv_total", "po_total", "grn_total",
 }
-
+VENDOR_COLUMN_ALIASES = ("vendor", "vendor_name", "supplier_name", "supplier", "party_name")
+def normalize_row_columns(row: Dict[str, str]) -> Dict[str, str]:
+    normalized = {k.strip(): v for k, v in row.items() if k is not None}
+    if "vendor" not in normalized:
+        lower_map = {k.lower(): k for k in normalized}
+        for alias in VENDOR_COLUMN_ALIASES:
+            if alias in lower_map:
+                normalized["vendor"] = normalized[lower_map[alias]]
+                break
+    return normalized
+  
 PDF_PATTERNS = {
     "invoice_id": r"Invoice\s*(?:No|Number|ID)[:#]?\s*([A-Z0-9-]+)",
     "vendor": r"Vendor[:#]?\s*([^\n|]+)",
@@ -201,10 +211,12 @@ def main() -> None:
     if args.input:
         with Path(args.input).open("r", encoding="utf-8-sig", newline="") as f:
             reader = csv.DictReader(f)
-            if not reader.fieldnames or not REQUIRED_CSV_COLUMNS.issubset(set(reader.fieldnames)):
-                raise ValueError(f"CSV missing required columns: {sorted(REQUIRED_CSV_COLUMNS - set(reader.fieldnames or []))}")
-            rows = list(reader)
-        source_label = args.input
+            raw_rows = [normalize_row_columns(r) for r in reader]
+            sample_cols = set(raw_rows[0].keys()) if raw_rows else set(reader.fieldnames or [])
+            if not sample_cols or not REQUIRED_CSV_COLUMNS.issubset(sample_cols):
+                raise ValueError(f"CSV missing required columns: {sorted(REQUIRED_CSV_COLUMNS - sample_cols)}")
+            rows = raw_rows
+          source_label = args.input
     elif args.pdf_dir:
         if not args.po_master:
             raise ValueError("--po-master is required when using --pdf-dir")
