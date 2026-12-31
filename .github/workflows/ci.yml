@@ -1,0 +1,50 @@
+name: Vision 2030 Pilot Stack CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  verify-pilot-stack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Syntax check all Python scripts
+        run: |
+          python3 -m py_compile scripts/anonymize_cfo_invoices.py scripts/ap_reconcile_cli.py scripts/pilot_roi_calculator.py
+
+      - name: Run deterministic 3-way AP reconciliation smoke test
+        run: |
+          python3 scripts/ap_reconcile_cli.py \
+            --input samples/sample_invoices.csv \
+            --tenant TENANT_CI_IN \
+            --outdir ./ci_reconciled > ci_result.json
+          cat ci_result.json
+          python3 -c '
+          import json
+          r = json.load(open("ci_result.json"))
+          assert r["total_processed"] == 10, r
+          assert r["clean_3way_matches"] == 5, r
+          assert r["exceptions_flagged"] == 5, r
+          assert r["total_exposure_flagged_inr"] == 387000.0, r
+          print("AP reconciliation CI assertions PASSED")
+          '
+
+      - name: Run Pilot ROI calculator smoke test
+        run: |
+          python3 scripts/pilot_roi_calculator.py \
+            --client "CI Benchmark Enterprise" \
+            --monthly-invoices 1500 \
+            --out-dir ./ci_roi
+          test -f ./ci_roi/pilot_roi_brief.md
+          test -f ./ci_roi/pilot_roi_summary.jsonname: Vision 2030 Pilot Stack CI
