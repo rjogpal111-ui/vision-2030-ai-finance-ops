@@ -14,21 +14,26 @@
 | :--- | :--- |
 | [index.html](index.html) | Interactive CFO Product Landing Page, Live ROI/Leakage Calculator & 4-ERP Export Preview |
 | [scripts/anonymize_cfo_invoices.py](scripts/anonymize_cfo_invoices.py) | Zero-dependency offline Python script that strips banking/PII columns and pseudonymizes vendor names (`VENDOR_001`) + GSTIN PAN segments locally |
+| [scripts/ap_reconcile_cli.py](scripts/ap_reconcile_cli.py) | Deterministic 3-way AP reconciliation CLI (CSV & PDF modes) outputting `erp_ready_batch.csv`, `ap_exceptions_queue.csv`, and append-only `audit_ledger.jsonl` |
+| [scripts/pilot_roi_calculator.py](scripts/pilot_roi_calculator.py) | Zero-dependency 30-day Pilot ROI & Commercial Conversion Brief generator (`pilot_roi_brief.md` + `pilot_roi_summary.json`) |
 | [docs/DPDP_INFOSEC_QA.md](docs/DPDP_INFOSEC_QA.md) | 15-Question DPDP Act 2023 & InfoSec Security Questionnaire (CFO & IT Standard Answers) |
 | [docs/ERP_5MIN_EXPORT_GUIDE.md](docs/ERP_5MIN_EXPORT_GUIDE.md) | AP Controller 5-Minute Read-Only CSV/Excel Export Cheat Sheet (TallyPrime, Zoho Books, SAP, NetSuite) |
 | [docs/30DAY_PILOT_RUNBOOK.md](docs/30DAY_PILOT_RUNBOOK.md) | Day 0 to Day 30 Shadow Pilot Execution, Calibration (`>=95%` precision bar) & Conversion Runbook |
 
 ---
 
-## Quick Start (Offline Local Anonymization)
+## Quick Start (3-Step Offline Python Pipeline)
 
 ```bash
+# 1. Strip banking/PII & pseudonymize vendor names locally (keeps vendor_map_KEEP_PRIVATE.json on your machine)
 python3 scripts/anonymize_cfo_invoices.py invoices.csv po_register.csv grn_register.csv
-```
 
-1. Strips banking, IFSC, UPI, email, phone, and contract columns locally.
-2. Maps vendor names deterministically to `VENDOR_001`, `VENDOR_002`, etc., and stores the reverse-lookup map strictly on your workstation (`vendor_map_KEEP_PRIVATE.json`).
-3. Masks the 10-character PAN inside 15-digit GSTINs while preserving the 2-digit state code for CGST/SGST vs. IGST validation.
+# 2. Run deterministic 3-way match (PO vs. GRN vs. Invoice + GST + duplicate check)
+python3 scripts/ap_reconcile_cli.py --input anon_invoices.csv --tenant TENANT_IN_01 --outdir ./reconciled
+
+# 3. Generate a conservative CFO ROI & payback brief for Day 25–30 conversion review
+python3 scripts/pilot_roi_calculator.py --client "Pilot Enterprise" --monthly-invoices 1500 --out-dir ./roi_out
+```
 
 ---
 
