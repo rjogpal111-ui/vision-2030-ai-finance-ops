@@ -1,5 +1,6 @@
 # Vision 2030 — AI Finance Ops (Zero-ERP-Change AP Pilot Trust Center)
-
+> **Live CFO Trust Center:** [https://rjogpal111-ui.github.io/vision-2030-ai-finance-ops/](https://rjogpal111-ui.github.io/vision-2030-ai-finance-ops/)
+> 
 **Deterministic 3-Way AP Matching, GSTIN/HSN Validation & Duplicate-Invoice Guard for India Mid-Market and NSE/BSE Enterprises.**
 
 - **0 ERP Credentials / 0 Write Access:** Operates strictly on read-only CSV/Excel exports (TallyPrime, Zoho Books, SAP ECC/S4HANA, Oracle NetSuite).
