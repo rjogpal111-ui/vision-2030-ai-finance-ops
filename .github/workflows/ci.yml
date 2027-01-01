@@ -28,6 +28,14 @@ jobs:
           cat ci_result.json
           python3 -c "import json; r = json.load(open('ci_result.json')); assert r['total_processed'] == 10 and r['clean_3way_matches'] == 5 and r['exceptions_flagged'] == 5 and r['total_exposure_flagged_inr'] == 387000.0, r; print('AP reconciliation CI assertions PASSED')"
 
+      - name: Run full 3-step E2E pipeline test (anonymize -> reconcile -> ROI)
+        run: |
+          python3 -c "import csv; w=csv.DictWriter(open('ci_raw.csv','w',newline=''),fieldnames=['invoice_id','vendor_name','gstin','bank_account','ifsc','erp','po_no','subtotal','gst','inv_total','po_total','grn_total']); w.writeheader(); w.writerow({'invoice_id':'INV-E2E-1','vendor_name':'Bharat Packaging Pvt Ltd','gstin':'27AABCB1234F1Z5','bank_account':'918010012345678','ifsc':'UTIB0000102','erp':'TallyPrime','po_no':'PO-1','subtotal':'100000','gst':'18000','inv_total':'118000','po_total':'118000','grn_total':'118000'}); w.writerow({'invoice_id':'INV-E2E-2','vendor_name':'Deccan Polymers LLP','gstin':'24AAACD9988K1Z2','bank_account':'50200044556677','ifsc':'HDFC0000240','erp':'SAP_ECC','po_no':'PO-2','subtotal':'200000','gst':'36000','inv_total':'248000','po_total':'236000','grn_total':'236000'})"
+          python3 scripts/anonymize_cfo_invoices.py ci_raw.csv
+          python3 -c "t=open('anonymized_pilot_exports/anon_ci_raw.csv').read(); assert 'Bharat Packaging' not in t and '918010012345678' not in t and 'UTIB0000102' not in t; print('PII_STRIP_OK')"
+          python3 scripts/ap_reconcile_cli.py --input anonymized_pilot_exports/anon_ci_raw.csv --tenant TENANT_E2E_CI --outdir ./ci_e2e > ci_e2e_result.json
+          python3 -c "import json; r=json.load(open('ci_e2e_result.json')); assert r['clean_3way_matches']==1 and r['exceptions_flagged']==1 and r['total_exposure_flagged_inr']==12000.0, r; print('E2E_RECONCILE_OK')"
+
       - name: Run Pilot ROI calculator smoke test
         run: |
           python3 scripts/pilot_roi_calculator.py --client "CI Benchmark Enterprise" --monthly-invoices 1500 --out-dir ./ci_roi
